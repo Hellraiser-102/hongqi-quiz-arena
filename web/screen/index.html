@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鸿琪竞技场 · 大屏展示</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+
+  :root{
+    --gold:#ffd60a;
+    --silver:#dbe2ee;
+    --bronze:#e6a06a;
+    --green:#34e08a;
+    --blue:#5b8cff;
+    --text:#ffffff;
+    --muted:rgba(255,255,255,.5);
+  }
+
+  html,body{
+    width:100%;height:100%;overflow:hidden;
+    background:#02030a;color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+  }
+
+  #bg-image{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 8%,#21335b,transparent 56%),radial-gradient(ellipse at 8% 76%,#211536,transparent 54%),#02030a;}
+  #bg-mask{position:fixed;inset:0;z-index:1;pointer-events:none;background:#05060f;opacity:.5;}
+  #stars{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+  .star{position:absolute;border-radius:50%;background:#fff;will-change:opacity;}
+  @keyframes tw{0%,100%{opacity:var(--mn);}50%{opacity:var(--mx);}}
+  @keyframes spk{0%,100%{opacity:.18;}50%{opacity:1;}}
+  .st-dim,.st-glow{animation:tw var(--d) ease-in-out infinite var(--dl);}
+  .st-glow{box-shadow:0 0 4px 1px rgba(255,255,255,.85),0 0 9px 2px rgba(150,190,255,.45);}
+  .st-bright{box-shadow:0 0 4px 1px rgba(255,255,255,.95),0 0 11px 3px rgba(195,218,255,.65),0 0 22px 6px rgba(150,190,255,.3);animation:spk var(--d) ease-in-out infinite var(--dl);}
+  #vignette{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 82% 82% at 50% 48%,transparent 46%,rgba(0,0,0,.5) 100%);}
+
+  .face{position:relative;border-radius:50%;overflow:hidden;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);}
+  .face .face-txt{font-weight:600;color:#fff;line-height:1;text-shadow:0 0 8px rgba(255,255,255,.5);}
+  .face .face-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .f-bubble{width:clamp(52px,5vw,76px);height:clamp(52px,5vw,76px);font-size:clamp(20px,2vw,30px);}
+  .f-play{width:clamp(56px,5vw,76px);height:clamp(56px,5vw,76px);font-size:clamp(20px,2vw,28px);border-width:3px;transition:border-color .3s,box-shadow .3s;}
+  .f-play.done{border-color:var(--green);box-shadow:0 0 18px rgba(52,224,138,.6);}
+  .f-podium{width:clamp(44px,4.2vw,60px);height:clamp(44px,4.2vw,60px);font-size:clamp(18px,1.8vw,26px);border-width:2px;}
+  .f-row{width:clamp(40px,4vw,52px);height:clamp(40px,4vw,52px);font-size:clamp(16px,1.5vw,22px);}
+  .f-winner{width:clamp(64px,6vw,84px);height:clamp(64px,6vw,84px);font-size:clamp(24px,2.2vw,32px);border-width:3px;border-color:rgba(255,180,60,.7);}
+
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:flex-start;justify-content:space-between;padding:clamp(20px,2.4vw,40px) clamp(28px,3vw,56px);pointer-events:none;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-mark{font-size:clamp(24px,2.4vw,40px);filter:drop-shadow(0 0 10px rgba(255,190,100,.7));}
+  .brand-title{font-size:clamp(26px,2.6vw,46px);font-weight:600;letter-spacing:3px;color:#fff;line-height:1.1;text-shadow:0 0 1px rgba(255,255,255,.9),0 0 14px rgba(255,255,255,.5),0 0 32px rgba(150,190,255,.45),0 0 56px rgba(120,160,255,.22);}
+  .brand-sub{font-size:clamp(10px,0.85vw,15px);color:rgba(255,255,255,.42);letter-spacing:3.5px;margin-top:7px;}
+  .count-box{text-align:right;}
+  .count-num{font-size:clamp(38px,3.6vw,62px);font-weight:600;color:#fff;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 4px rgba(255,255,255,.85),0 0 18px rgba(150,190,255,.6),0 0 38px rgba(120,160,255,.3);}
+
+  .scene{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:clamp(40px,6vw,110px) clamp(28px,4vw,80px);}
+  .scene.active{display:flex;animation:sceneIn .6s ease;}
+  @keyframes sceneIn{from{opacity:0;}to{opacity:1;}}
+
+  /* 候场 */
+  #scene-waiting{justify-content:flex-start;padding-top:clamp(120px,13vh,200px);}
+  .bubble-stage{width:100%;max-width:1500px;flex:1;display:flex;flex-wrap:wrap;gap:clamp(14px,1.5vw,26px);align-content:center;justify-content:center;overflow:hidden;}
+  .bubble{display:flex;flex-direction:column;align-items:center;gap:7px;width:clamp(64px,6vw,92px);animation:bubbleRise 1s cubic-bezier(.2,.8,.2,1) backwards,bubbleFloat var(--bf,4s) ease-in-out infinite var(--bd,0s);}
+  @keyframes bubbleRise{from{opacity:0;transform:translateY(120px) scale(.6);}to{opacity:1;transform:translateY(0) scale(1);}}
+  @keyframes bubbleFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+  .b-name{font-size:clamp(11px,1vw,14px);color:rgba(255,255,255,.7);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 0 6px rgba(0,0,0,.6);}
+  .qr-box{position:fixed;right:clamp(28px,3vw,56px);bottom:clamp(56px,7vh,90px);z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .qr-img{width:clamp(90px,9vw,140px);height:clamp(90px,9vw,140px);border-radius:12px;background:rgba(255,255,255,.95);object-fit:contain;padding:6px;}
+  .qr-placeholder{width:clamp(90px,9vw,140px);height:clamp(90px,9vw,140px);border-radius:12px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.3);letter-spacing:1px;}
+  .qr-label{font-size:clamp(10px,0.9vw,14px);color:rgba(255,255,255,.5);letter-spacing:1.5px;}
+  .waiting-hint{position:fixed;bottom:clamp(20px,3vh,40px);left:0;right:0;z-index:15;text-align:center;font-size:clamp(14px,1.3vw,20px);color:rgba(255,255,255,.4);letter-spacing:2px;animation:hintPulse 2.4s ease-in-out infinite;}
+  @keyframes hintPulse{0%,100%{opacity:.35;}50%{opacity:.85;}}
+
+  /* 倒计时 */
+  .cd-label{font-size:clamp(20px,2vw,30px);color:rgba(255,255,255,.55);letter-spacing:5px;margin-bottom:24px;}
+  .cd-num{font-size:clamp(140px,16vw,300px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.9),0 0 40px rgba(120,160,255,.7),0 0 90px rgba(90,140,255,.4);animation:cdPop .9s ease-out;}
+  @keyframes cdPop{from{transform:scale(1.35);opacity:.4;}to{transform:scale(1);opacity:1;}}
+  .cd-sub{font-size:clamp(16px,1.6vw,24px);color:rgba(255,255,255,.5);margin-top:28px;letter-spacing:2px;}
+
+  /* 答题中 */
+  #scene-playing{justify-content:flex-start;padding-top:clamp(120px,14vh,200px);}
+  .play-header{width:100%;max-width:1500px;display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:clamp(24px,3vh,44px);}
+  .play-timer-label,.play-progress-label{font-size:clamp(13px,1.2vw,17px);color:rgba(255,255,255,.5);margin-bottom:6px;}
+  .play-timer{font-size:clamp(52px,5.6vw,92px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 4px rgba(255,255,255,.7),0 0 20px rgba(120,160,255,.55);}
+  .play-timer.urgent{color:#ff5a52;text-shadow:0 0 6px rgba(255,90,82,.8),0 0 24px rgba(255,60,50,.5);animation:urgent .6s ease-in-out infinite alternate;}
+  @keyframes urgent{from{opacity:1;}to{opacity:.55;}}
+  .play-progress{text-align:right;}
+  .play-progress-nums{font-size:clamp(30px,3vw,52px);font-weight:700;line-height:1;color:rgba(255,255,255,.6);}
+  .play-progress-nums .big{font-size:clamp(52px,5.6vw,92px);color:var(--green);text-shadow:0 0 18px rgba(52,224,138,.55);}
+  .play-bar-wrap{width:100%;max-width:1500px;height:clamp(14px,1.4vw,22px);background:rgba(255,255,255,.07);border-radius:16px;overflow:hidden;margin-bottom:clamp(28px,3.5vh,48px);}
+  .play-bar-fill{height:100%;border-radius:16px;background:linear-gradient(90deg,var(--blue),var(--green));box-shadow:0 0 18px rgba(91,140,255,.5);transition:width 1s ease;}
+  .play-grid{width:100%;max-width:1500px;display:flex;flex-wrap:wrap;gap:clamp(14px,1.6vw,24px);justify-content:center;overflow:hidden;max-height:46vh;}
+  .play-item{display:flex;flex-direction:column;align-items:center;gap:7px;width:clamp(72px,6vw,104px);}
+  .play-name{font-size:clamp(11px,1vw,14px);color:rgba(255,255,255,.55);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* ══ 揭榜：2-1-3 颁奖台 ══ */
+  #scene-ranking{justify-content:center;padding-top:clamp(60px,7vh,100px);}
+  .rank-title{font-size:clamp(28px,3vw,44px);font-weight:700;letter-spacing:6px;margin-bottom:clamp(16px,3vh,36px);color:#fff;text-shadow:0 0 6px rgba(255,255,255,.6),0 0 28px rgba(255,214,10,.5),0 0 56px rgba(255,180,10,.25);}
+
+  .podium-stage{display:flex;align-items:flex-end;justify-content:center;gap:clamp(12px,2.5vw,40px);width:100%;max-width:1200px;}
+
+  .podium-col{display:flex;flex-direction:column;align-items:center;}
+  .podium-col.pc-2{order:1;animation:podiumUp .7s .15s cubic-bezier(.34,1.2,.64,1) both;}
+  .podium-col.pc-1{order:2;animation:podiumUp .7s .0s cubic-bezier(.34,1.2,.64,1) both;}
+  .podium-col.pc-3{order:3;animation:podiumUp .7s .3s cubic-bezier(.34,1.2,.64,1) both;}
+  @keyframes podiumUp{from{opacity:0;transform:translateY(80px);}to{opacity:1;transform:translateY(0);}}
+
+  /* 王冠 */
+  .p-crown{font-size:clamp(28px,3.2vw,52px);line-height:1;margin-bottom:6px;filter:drop-shadow(0 0 12px rgba(255,214,10,.8));animation:crownFloat 2.4s ease-in-out infinite;}
+  @keyframes crownFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+  .p-crown-ph{font-size:clamp(28px,3.2vw,52px);line-height:1;margin-bottom:6px;opacity:0;pointer-events:none;}
+
+  /* 头像圆 */
+  .p-avatar{border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;margin-bottom:clamp(10px,1.4vh,18px);}
+  .p-avatar .face-txt{font-weight:700;color:#fff;line-height:1;}
+  .p-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .p-avatar.pa-1{width:clamp(96px,10vw,152px);height:clamp(96px,10vw,152px);font-size:clamp(34px,3.6vw,56px);border:4px solid var(--gold);box-shadow:0 0 0 6px rgba(255,214,10,.15),0 0 40px rgba(255,214,10,.55),0 0 80px rgba(255,180,10,.25);}
+  .p-avatar.pa-2{width:clamp(76px,8vw,122px);height:clamp(76px,8vw,122px);font-size:clamp(26px,2.8vw,44px);border:3px solid var(--silver);box-shadow:0 0 0 4px rgba(219,226,238,.12),0 0 26px rgba(219,226,238,.35);}
+  .p-avatar.pa-3{width:clamp(64px,6.8vw,104px);height:clamp(64px,6.8vw,104px);font-size:clamp(22px,2.4vw,38px);border:3px solid var(--bronze);box-shadow:0 0 0 4px rgba(230,160,106,.12),0 0 20px rgba(230,160,106,.35);}
+
+  /* 徽章 */
+  .p-badge{border-radius:50%;font-size:clamp(13px,1.3vw,18px);font-weight:800;color:#000;display:flex;align-items:center;justify-content:center;margin-bottom:10px;flex-shrink:0;}
+  .p-badge.pb-1{width:clamp(28px,3vw,42px);height:clamp(28px,3vw,42px);background:var(--gold);}
+  .p-badge.pb-2{width:clamp(24px,2.5vw,36px);height:clamp(24px,2.5vw,36px);background:var(--silver);}
+  .p-badge.pb-3{width:clamp(22px,2.2vw,32px);height:clamp(22px,2.2vw,32px);background:var(--bronze);}
+
+  /* 名字 */
+  .p-name{font-size:clamp(15px,1.7vw,26px);font-weight:700;color:#fff;text-align:center;max-width:clamp(110px,12vw,180px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:5px;text-shadow:0 2px 12px rgba(0,0,0,.5);}
+
+  /* 分数 */
+  .p-score{font-weight:800;line-height:1;margin-bottom:4px;text-align:center;}
+  .p-score.ps-1{font-size:clamp(36px,4vw,62px);color:var(--gold);text-shadow:0 0 20px rgba(255,214,10,.6);}
+  .p-score.ps-2{font-size:clamp(28px,3.2vw,50px);color:var(--silver);text-shadow:0 0 14px rgba(219,226,238,.4);}
+  .p-score.ps-3{font-size:clamp(24px,2.8vw,42px);color:var(--bronze);text-shadow:0 0 12px rgba(230,160,106,.4);}
+  .p-score-unit{font-size:45%;font-weight:400;color:rgba(255,255,255,.35);}
+  .p-time{font-size:clamp(11px,1.1vw,15px);color:rgba(255,255,255,.45);margin-bottom:16px;}
+
+  /* 台子 */
+  .p-base{width:100%;border-radius:14px 14px 0 0;backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.15);border-bottom:none;}
+  .p-base.pb1{min-width:clamp(140px,14vw,210px);height:clamp(90px,11vh,148px);background:linear-gradient(180deg,rgba(255,214,10,.28) 0%,rgba(255,214,10,.07) 100%);border-color:rgba(255,214,10,.45);box-shadow:0 0 40px rgba(255,214,10,.12) inset;}
+  .p-base.pb2{min-width:clamp(120px,12vw,180px);height:clamp(62px,7.5vh,100px);background:linear-gradient(180deg,rgba(219,226,238,.2) 0%,rgba(219,226,238,.05) 100%);border-color:rgba(219,226,238,.3);}
+  .p-base.pb3{min-width:clamp(108px,11vw,164px);height:clamp(40px,5vh,66px);background:linear-gradient(180deg,rgba(230,160,106,.2) 0%,rgba(230,160,106,.05) 100%);border-color:rgba(230,160,106,.3);}
+
+  /* 幸运奖 */
+  .lot-title{font-size:clamp(32px,3.4vw,52px);font-weight:800;letter-spacing:6px;margin-bottom:14px;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.7),0 0 30px rgba(255,180,40,.6),0 0 60px rgba(255,140,20,.3);}
+  .lot-sub{font-size:clamp(16px,1.6vw,22px);color:rgba(255,255,255,.55);margin-bottom:clamp(20px,3vh,40px);letter-spacing:1px;}
+  .lot-winners{display:flex;flex-wrap:wrap;gap:clamp(12px,1.4vw,20px);justify-content:center;max-width:1400px;overflow:hidden;max-height:68vh;}
+  .winner-card{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:20px;padding:clamp(16px,1.6vw,24px) clamp(16px,1.8vw,28px);min-width:clamp(120px,10vw,170px);background:rgba(255,255,255,.06);border:1px solid rgba(255,180,60,.5);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 28px rgba(255,160,40,.25);animation:winnerPop .55s cubic-bezier(.34,1.5,.64,1) both;}
+  .lot-winners.compact{gap:clamp(8px,1vw,14px);max-width:1500px;}
+  .lot-winners.compact .winner-card{min-width:clamp(96px,8vw,130px);padding:12px 14px;gap:6px;border-radius:14px;}
+  .lot-winners.compact .f-winner{width:clamp(48px,4.5vw,64px)!important;height:clamp(48px,4.5vw,64px)!important;font-size:clamp(18px,1.8vw,24px)!important;}
+  .lot-winners.compact .winner-emoji{font-size:clamp(18px,1.8vw,24px);}
+  .lot-winners.compact .winner-name{font-size:clamp(12px,1.1vw,15px);}
+  @keyframes winnerPop{from{opacity:0;transform:scale(.5);}to{opacity:1;transform:scale(1);}}
+  .winner-emoji{font-size:clamp(26px,2.6vw,36px);}
+  .winner-name{font-size:clamp(16px,1.5vw,20px);font-weight:700;text-shadow:0 0 10px rgba(0,0,0,.5);}
+
+  /* 待揭榜 */
+  #scene-submitted{justify-content:flex-start;padding-top:clamp(120px,14vh,200px);}
+  .sub-title-text{font-size:clamp(28px,3vw,46px);font-weight:700;letter-spacing:4px;margin-bottom:clamp(16px,2vh,28px);color:#fff;text-shadow:0 0 4px rgba(255,255,255,.6),0 0 22px rgba(150,190,255,.4);}
+  .sub-hint{font-size:clamp(16px,1.6vw,22px);color:rgba(255,255,255,.5);margin-bottom:clamp(32px,4vh,56px);letter-spacing:1px;animation:hintPulse 2.4s ease-in-out infinite;}
+  .sub-grid{width:100%;max-width:1500px;display:flex;flex-wrap:wrap;gap:clamp(14px,1.6vw,24px);justify-content:center;overflow:hidden;max-height:56vh;}
+  .sub-item{display:flex;flex-direction:column;align-items:center;gap:7px;width:clamp(72px,6vw,104px);}
+  .f-sub{width:clamp(56px,5vw,76px);height:clamp(56px,5vw,76px);font-size:clamp(20px,2vw,28px);border-width:3px;transition:border-color .3s,box-shadow .3s;}
+  .f-sub.done{border-color:var(--green);box-shadow:0 0 18px rgba(52,224,138,.6);}
+  .f-sub.pending{border-color:rgba(255,255,255,.2);}
+  .sub-name{font-size:clamp(11px,1vw,14px);color:rgba(255,255,255,.55);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sub-tag{font-size:clamp(9px,0.9vw,12px);color:var(--green);letter-spacing:1px;}
+  .sub-tag.pending{color:rgba(255,255,255,.35);}
+  .sub-stats{display:flex;gap:clamp(24px,3vw,48px);margin-bottom:clamp(24px,3vh,40px);}
+  .sub-stat{text-align:center;}
+  .sub-stat-num{font-size:clamp(42px,4.5vw,72px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1;}
+  .sub-stat-num.done-num{color:var(--green);text-shadow:0 0 16px rgba(52,224,138,.5);}
+  .sub-stat-num.total-num{color:rgba(255,255,255,.7);}
+  .sub-stat-label{font-size:clamp(13px,1.2vw,17px);color:rgba(255,255,255,.5);margin-top:4px;letter-spacing:1px;}
+  .sub-bar-wrap{width:100%;max-width:1500px;height:clamp(14px,1.4vw,22px);background:rgba(255,255,255,.07);border-radius:16px;overflow:hidden;margin-bottom:clamp(28px,3.5vh,48px);}
+  .sub-bar-fill{height:100%;border-radius:16px;background:linear-gradient(90deg,var(--blue),var(--green));box-shadow:0 0 18px rgba(91,140,255,.5);transition:width 1s ease;}
+
+  [hidden]{display:none!important;}
+  #screen-gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(3,6,14,.94);}
+  #screen-form{display:grid;gap:16px;width:min(90vw,380px);padding:26px;background:#111a2e;border:1px solid #35415a;border-radius:18px;}
+  #screen-form input,#screen-form button{height:46px;padding:0 14px;border-radius:8px;border:1px solid #35415a;color:white;background:#19243b;font:inherit;}
+  #screen-form button{background:#3768dd;cursor:pointer;}
+  #screen-error,#screen-status{color:#ffd3b2;}
+  #screen-status{position:fixed;z-index:90;bottom:10px;left:16px;}
+  #screen-exit{position:fixed;z-index:90;left:16px;bottom:36px;color:#dbe2ee;background:#19243b;border:1px solid #35415a;border-radius:8px;padding:6px 12px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div id="bg-image"></div>
+<div id="bg-mask"></div>
+<div id="stars"></div>
+<div id="vignette"></div>
+
+<div id="topbar">
+  <div class="brand">
+    <span class="brand-mark">🏆</span>
+    <div>
+      <div class="brand-title">鸿琪竞技场</div>
+
+    </div>
+  </div>
+  <div class="count-box"><div class="count-num" id="live-count">0</div></div>
+</div>
+
+<!-- 候场 -->
+<div id="scene-waiting" class="scene active">
+  <div class="bubble-stage" id="bubble-stage"></div>
+  <div class="qr-box" id="qr-box" hidden>
+    <img class="qr-img" id="qr-img" alt="参赛登记二维码">
+    <div class="qr-label">扫码登记参赛</div>
+  </div>
+  <div class="waiting-hint">等待主持人开始比赛…</div>
+</div>
+
+<!-- 321倒计时 -->
+<div id="scene-countdown" class="scene">
+  <div class="cd-label">比赛即将开始</div>
+  <div class="cd-num" id="cd-num">3</div>
+  <div class="cd-sub">请准备好，马上开始答题！</div>
+</div>
+
+<!-- 答题中 -->
+<div id="scene-playing" class="scene">
+  <div class="play-header">
+    <div>
+      <div class="play-timer-label">剩余时间</div>
+      <div class="play-timer normal" id="play-timer">02:00</div>
+    </div>
+    <div class="play-progress">
+      <div class="play-progress-label">已交卷</div>
+      <div class="play-progress-nums"><span class="big" id="submitted-count">0</span><span style="color:rgba(255,255,255,.4);"> / </span><span id="total-count">0</span></div>
+    </div>
+  </div>
+  <div class="play-bar-wrap"><div class="play-bar-fill" id="play-fill" style="width:0%"></div></div>
+  <div class="play-grid" id="play-grid"></div>
+</div>
+
+<!-- 揭榜 -->
+<div id="scene-ranking" class="scene">
+  <div class="rank-title">🏆 最终排名揭晓</div>
+  <div class="podium-stage" id="podium-stage"></div>
+</div>
+
+<!-- 待揭榜 -->
+<div id="scene-submitted" class="scene">
+  <div class="sub-title-text">⏳ 答题已结束</div>
+  <div class="sub-hint">等待主持人揭晓排名…</div>
+  <div class="sub-stats">
+    <div class="sub-stat"><div class="sub-stat-num done-num" id="sub-done">0</div><div class="sub-stat-label">已交卷</div></div>
+    <div class="sub-stat"><div class="sub-stat-num total-num" id="sub-total">0</div><div class="sub-stat-label">共登记</div></div>
+  </div>
+  <div class="sub-bar-wrap"><div class="sub-bar-fill" id="sub-fill" style="width:0%"></div></div>
+  <div class="sub-grid" id="sub-grid"></div>
+</div>
+
+<!-- 幸运奖 -->
+<div id="scene-lottery" class="scene">
+  <div class="lot-title">🎁 幸运奖</div>
+  <div class="lot-sub">恭喜以下幸运参与者！</div>
+  <div class="lot-winners" id="lot-winners"></div>
+</div>
+
+<div id="screen-gate">
+  <form id="screen-form">
+    <h1>赛事大屏</h1>
+    <input id="screen-password" type="password" placeholder="大屏密码" aria-label="大屏密码" autocomplete="current-password" required>
+    <button type="submit">开启大屏</button>
+    <div id="screen-error" role="alert"></div>
+  </form>
+</div>
+<button type="button" id="screen-exit" hidden>退出大屏</button>
+<div id="screen-status" role="status"></div>
+
+<script src="../config.js"></script>
+<script src="../vendor/cloudbase.full.js"></script>
+<script src="../client.js"></script>
+<script src="index.js"></script>
+</body>
+</html>

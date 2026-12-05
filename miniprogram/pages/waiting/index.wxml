@@ -1,0 +1,44 @@
+<!-- pages/waiting/index.wxml -->
+<view class="container">
+
+<!-- 星星层 -->
+<view class="stars-layer">
+  <view
+    wx:for="{{stars}}"
+    wx:key="index"
+    class="star {{item.glow ? 'star-glow' : 'star-dim'}}"
+    style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.sz}}px;height:{{item.sz}}px;animation-duration:{{item.dur}}s;animation-delay:{{item.del}}s;"
+  ></view>
+</view>
+
+<view class="brand">
+  <view class="logo"><text>竞</text></view>
+  <text class="title">鸿琪竞技场</text>
+  <text class="subtitle">KNOWLEDGE COMPETITION · IGNITE YOUR WISDOM</text>
+</view>
+
+<!-- 候场：显示人数 -->
+<view wx:if="{{statusMessage}}" class="main-box">
+  <text class="hint">{{statusMessage}}</text>
+</view>
+<view wx:elif="{{matchPhase === 'waiting'}}" class="main-box">
+  <text class="count-num">{{userCount}}</text>
+  <text class="count-label">人已登记参赛</text>
+  <text class="hint">请等待主持人宣布开始</text>
+  <text class="hint small">比赛开始后将自动跳转，请勿关闭小程序</text>
+</view>
+
+<!-- 倒计时 -->
+<view wx:elif="{{matchPhase === 'countdown'}}" class="main-box">
+  <text class="cd-label">比赛即将开始</text>
+  <text class="cd-num">{{countdownText}}</text>
+  <text class="hint">请准备好，马上开始！</text>
+</view>
+
+<!-- 已结束 -->
+<view wx:elif="{{matchPhase === 'ended' || matchPhase === 'submitted' || matchPhase === 'lottery'}}" class="main-box">
+  <text class="ended-text">比赛已结束</text>
+  <text class="hint">感谢参与，请等待揭晓排名</text>
+</view>
+
+</view>

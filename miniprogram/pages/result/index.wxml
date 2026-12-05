@@ -1,0 +1,31 @@
+<!-- pages/result/index.wxml -->
+<view class="container">
+
+<!-- 星星层 -->
+<view class="stars-layer">
+  <view
+    wx:for="{{stars}}" wx:key="index"
+    class="star {{item.glow ? 'star-glow' : 'star-dim'}}"
+    style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.sz}}px;height:{{item.sz}}px;animation-duration:{{item.dur}}s;animation-delay:{{item.del}}s;"
+  ></view>
+</view>
+
+<view class="card">
+  <text class="title">答题完成</text>
+
+  <view class="score-box">
+    <text class="score-num">{{score}}</text>
+    <text class="score-divider">/</text>
+    <text class="score-total">{{total}}</text>
+  </view>
+
+  <text class="score-label">答对题数</text>
+  <text wx:if="{{usedTime}}" class="used-time">用时 {{usedTime}} 秒</text>
+
+  <view class="tip-box">
+    <text class="tip">排名将在所有人答完后统一公布</text>
+    <text class="tip">请等待主持人宣布结果</text>
+  </view>
+</view>
+
+</view>

@@ -1,0 +1,36 @@
+<!-- pages/register/index.wxml -->
+<view class="container">
+
+<view class="stars-layer">
+  <view
+    wx:for="{{stars}}"
+    wx:key="index"
+    class="star {{item.glow ? 'star-glow' : 'star-dim'}}"
+    style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.sz}}px;height:{{item.sz}}px;animation-duration:{{item.dur}}s;animation-delay:{{item.del}}s;"
+  ></view>
+</view>
+
+<view class="header">
+  <text class="title">登记参赛</text>
+  <text class="subtitle">请填写参赛昵称，昵称会在本场赛事大屏显示。</text>
+</view>
+
+<view class="card">
+  <input
+    class="input"
+    placeholder="请输入参赛昵称"
+    maxlength="20"
+    bindinput="onNicknameInput"
+    value="{{nickname}}"
+  />
+</view>
+
+<button
+  class="btn-submit"
+  bindtap="onSubmit"
+  disabled="{{submitting}}"
+>
+  {{submitting ? '登记中...' : '确认登记参赛'}}
+</button>
+
+</view>

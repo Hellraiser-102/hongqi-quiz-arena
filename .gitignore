@@ -1,0 +1,17 @@
+.DS_Store
+node_modules/
+project.private.config.json
+/web/config.js
+/web/vendor/
+.env
+.env.*
+!.env.example
+*.local.js
+*.local.json
+*.log
+*.zip
+*.dmg
+*.pem
+*.key
+*.xlsx
+!templates/题库导入模板.xlsx

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鸿琪竞技场 · 管理后台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: #f2f2f7;
+    color: #1c1c1e;
+    min-height: 100vh;
+  }
+
+  /* ── 登录页 ── */
+  #login-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px;
+  }
+  .login-box {
+    background: #fff;
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+  .login-box h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .login-box p  { font-size: 14px; color: #8e8e93; margin-bottom: 32px; }
+  .login-box input {
+    width: 100%; height: 48px;
+    border: 1.5px solid #e5e5ea;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-size: 16px;
+    outline: none;
+    margin-bottom: 16px;
+    transition: border-color .2s;
+  }
+  .login-box input:focus { border-color: #007aff; }
+  #login-error { color: #ff3b30; font-size: 13px; margin-bottom: 12px; min-height: 18px; }
+
+  /* ── 通用按钮 ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 48px; padding: 0 24px;
+    border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:active { opacity: .8; transform: scale(.98); }
+  .btn-blue   { background: #007aff; color: #fff; }
+  .btn-green  { background: #34c759; color: #fff; }
+  .btn-red    { background: #ff3b30; color: #fff; }
+  .btn-orange { background: #ff9500; color: #fff; }
+  .btn-gray   { background: #e5e5ea; color: #1c1c1e; }
+  .btn-full   { width: 100%; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── 主界面布局 ── */
+  #main-screen { display: none; }
+
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e5e5ea;
+    padding: 0 32px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-title { font-size: 18px; font-weight: 700; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  #logout-btn { font-size: 14px; color: #8e8e93; background: none; border: none; cursor: pointer; }
+
+  .page-body { padding: 28px 32px; max-width: 1100px; margin: 0 auto; }
+
+  /* ── 卡片 ── */
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    color: #8e8e93; text-transform: uppercase;
+    letter-spacing: .6px; margin-bottom: 20px;
+  }
+
+  /* ── 状态大数字 ── */
+  .stats-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .stat-box {
+    flex: 1; min-width: 140px;
+    background: #f2f2f7;
+    border-radius: 16px; padding: 20px 24px;
+  }
+  .stat-num  { font-size: 40px; font-weight: 700; line-height: 1; }
+  .stat-label{ font-size: 13px; color: #8e8e93; margin-top: 6px; }
+  .stat-blue  .stat-num { color: #007aff; }
+  .stat-green .stat-num { color: #34c759; }
+  .stat-orange.stat-num { color: #ff9500; }
+
+  /* ── 比赛状态badge ── */
+  .badge {
+    display: inline-block;
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 13px; font-weight: 600;
+  }
+  .badge-idle    { background: #e5e5ea; color: #8e8e93; }
+  .badge-running { background: #34c75922; color: #248a3d; }
+  .badge-ended   { background: #ff3b3022; color: #c0392b; }
+
+  /* ── 比赛控制区 ── */
+  .match-info { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .match-info-label { font-size: 14px; color: #8e8e93; }
+  .match-info-value { font-size: 16px; font-weight: 600; }
+  .control-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  /* ── 倒计时显示 ── */
+  #countdown-display {
+    font-size: 48px; font-weight: 700;
+    color: #007aff; letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── 表格 ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 10px 14px; color: #8e8e93; font-weight: 600; font-size: 12px; border-bottom: 1px solid #e5e5ea; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f2f2f7; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f9f9fb; }
+  .rank-1 td:first-child { color: #ff9500; font-weight: 700; font-size: 18px; }
+  .rank-2 td:first-child { color: #8e8e93; font-weight: 700; font-size: 16px; }
+  .rank-3 td:first-child { color: #c9813a; font-weight: 700; font-size: 16px; }
+
+  /* ── 题库导入 ── */
+  .import-area {
+    border: 2px dashed #c7c7cc;
+    border-radius: 16px; padding: 32px;
+    text-align: center; cursor: pointer;
+    transition: border-color .2s, background .2s;
+    margin-bottom: 16px;
+  }
+  .import-area:hover { border-color: #007aff; background: #f0f7ff; }
+  .import-area p { color: #8e8e93; font-size: 14px; margin-top: 8px; }
+  #file-input { display: none; }
+
+  /* ── 安慰奖 ── */
+  .lottery-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .lottery-row label { font-size: 14px; color: #8e8e93; white-space: nowrap; }
+  .lottery-row input[type=number] {
+    width: 80px; height: 40px;
+    border: 1.5px solid #e5e5ea; border-radius: 10px;
+    padding: 0 12px; font-size: 16px; font-weight: 600;
+    text-align: center; outline: none;
+  }
+  .lottery-result { margin-top: 16px; }
+  .winner-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff9e6; border: 1px solid #ffd60a;
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 14px; font-weight: 600; color: #b07d00;
+    margin: 4px;
+  }
+
+  /* ── 进度条 ── */
+  .progress-bar-wrap { background: #e5e5ea; border-radius: 8px; height: 8px; overflow: hidden; margin-top: 8px; }
+  .progress-bar-fill { height: 100%; background: #007aff; border-radius: 8px; transition: width .5s; }
+
+  /* ── toast ── */
+  #toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: #1c1c1e; color: #fff;
+    padding: 12px 24px; border-radius: 24px;
+    font-size: 14px; font-weight: 500;
+    opacity: 0; transition: opacity .3s;
+    pointer-events: none; z-index: 9999;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── 分栏布局 ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── 标签切换 ── */
+  .tabs { display: flex; gap: 4px; background: #f2f2f7; border-radius: 12px; padding: 4px; margin-bottom: 24px; }
+  .tab-btn {
+    flex: 1; height: 36px; border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    background: transparent; color: #8e8e93;
+    transition: all .2s;
+  }
+  .tab-btn.active { background: #fff; color: #1c1c1e; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── 空状态 ── */
+  .empty { text-align: center; padding: 40px; color: #c7c7cc; font-size: 14px; }
+
+  /* ── 答题时长设置 ── */
+  .setting-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .setting-row label { font-size: 14px; color: #8e8e93; width: 100px; flex-shrink: 0; }
+  .setting-row input[type=number] {
+    width: 90px; height: 40px;
+    border: 1.5px solid #e5e5ea; border-radius: 10px;
+    padding: 0 12px; font-size: 15px; font-weight: 600;
+    text-align: center; outline: none;
+  }
+  .setting-row span { font-size: 14px; color: #8e8e93; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ 登录页 ══════════ -->
+<div id="login-screen">
+  <form class="login-box" id="login-form">
+    <h1>🏆 鸿琪竞技场</h1>
+    <p>管理员后台</p>
+    <input type="password" id="pwd-input" placeholder="管理员密码" aria-label="管理员密码" autocomplete="current-password" required>
+    <div id="login-error" role="alert"></div>
+    <button class="btn btn-blue btn-full" type="submit">进入后台</button>
+  </form>
+</div>
+
+<!-- ══════════ 主界面 ══════════ -->
+<div id="main-screen">
+  <div class="topbar">
+    <div class="topbar-title">🏆 鸿琪竞技场 · 管理后台</div>
+    <div class="topbar-right">
+      <span id="match-badge" class="badge badge-idle">未创建比赛</span>
+      <button id="logout-btn" onclick="doLogout()">退出登录</button>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- 标签页切换 -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('control')">比赛控制</button>
+      <button class="tab-btn" onclick="switchTab('monitor')">实时监控</button>
+      <button class="tab-btn" onclick="switchTab('ranking')">排名成绩</button>
+      <button class="tab-btn" onclick="switchTab('questions')">题库管理</button>
+    </div>
+
+    <!-- ── 比赛控制 ── -->
+    <div id="tab-control" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">比赛状态</div>
+        <div class="match-info">
+          <div>
+            <div class="match-info-label">当前比赛</div>
+            <div class="match-info-value" id="match-id-display">——</div>
+          </div>
+          <div>
+            <div class="match-info-label">答题时限</div>
+            <div class="match-info-value" id="duration-display">——</div>
+          </div>
+          <div>
+            <div class="match-info-label">倒计时</div>
+            <div id="countdown-display">——</div>
+          </div>
+        </div>
+        <div class="control-row">
+          <button class="btn btn-blue" id="btn-create" onclick="createMatch()">创建比赛</button>
+          <button class="btn btn-green" id="btn-start" onclick="startMatch()" disabled>开始倒计时</button>
+          <button class="btn btn-red"   id="btn-end"   onclick="endMatch()"   disabled>结束答题</button>
+          <button class="btn btn-orange" id="btn-reveal" onclick="revealRanking()" disabled>揭晓排名</button>
+          <input type="number" id="lottery-count" value="10" min="1" max="50" title="抽取人数"
+            style="width:64px;height:48px;border:1.5px solid #e5e5ea;border-radius:12px;padding:0 10px;font-size:15px;font-weight:600;text-align:center;outline:none;" disabled>
+          <button class="btn btn-orange" id="btn-lottery" onclick="runLottery()" disabled>🎁 幸运奖</button>
+          <button class="btn btn-gray"  id="btn-reset" onclick="resetMatch()" disabled>重置比赛</button>
+        </div>
+        <p style="font-size:12px;color:#8e8e93;margin-top:10px;">💡 幸运奖左侧数字 = 抽取人数，默认10人</p>
+        <div class="lottery-result" id="lottery-result" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">答题时长设置</div>
+        <div class="setting-row">
+          <label>答题时限</label>
+          <input type="number" id="duration-input" value="120" min="30" max="600">
+          <span>秒（默认 120 秒 = 2 分钟）</span>
+        </div>
+        <p style="font-size:13px;color:#8e8e93;">创建比赛前设置，创建后无法更改。</p>
+      </div>
+    </div>
+
+    <!-- ── 实时监控 ── -->
+    <div id="tab-monitor" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">参与情况</div>
+          <div class="stats-row">
+            <div class="stat-box stat-blue">
+              <div class="stat-num" id="stat-registered">0</div>
+              <div class="stat-label">已登记</div>
+            </div>
+            <div class="stat-box stat-green">
+              <div class="stat-num" id="stat-submitted">0</div>
+              <div class="stat-label">已交卷</div>
+            </div>
+          </div>
+          <div class="progress-bar-wrap" style="margin-top:16px;">
+            <div class="progress-bar-fill" id="submit-progress" style="width:0%"></div>
+          </div>
+          <div style="font-size:12px;color:#8e8e93;margin-top:6px;" id="progress-text">等待开始</div>
+        </div>
+        <div class="card">
+          <div class="card-title">刷新频率</div>
+          <p style="font-size:14px;color:#8e8e93;line-height:1.8;">
+            数据每 <strong>5 秒</strong>自动刷新一次。<br>
+            也可点下方按钮立即刷新。
+          </p>
+          <button class="btn btn-gray" style="margin-top:16px;" onclick="refreshStats()">立即刷新</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">已登记用户</div>
+        <div class="table-wrap">
+          <table id="users-table">
+            <thead><tr><th>#</th><th>昵称</th><th>状态</th></tr></thead>
+            <tbody id="users-tbody"><tr><td colspan="3" class="empty">暂无数据</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 排名成绩 ── -->
+    <div id="tab-ranking" class="tab-panel">
+      <div class="card">
+        <div class="card-title">成绩排名</div>
+        <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+          <button class="btn btn-blue" onclick="loadRanking()">刷新排名</button>
+          <button class="btn btn-green" onclick="exportScores()">导出 Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table id="ranking-table">
+            <thead><tr><th>排名</th><th>昵称</th><th>得分</th><th>用时(秒)</th></tr></thead>
+            <tbody id="ranking-tbody"><tr><td colspan="4" class="empty">暂无数据</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 题库管理 ── -->
+    <div id="tab-questions" class="tab-panel">
+      <div class="card">
+        <div class="card-title">导入题库</div>
+        <p style="font-size:14px;color:#8e8e93;margin-bottom:16px;line-height:1.8;">
+          Excel 格式：<strong>题目 | 选项A | 选项B | 选项C | 选项D | 正确答案</strong><br>
+          正确答案填 A / B / C / D 其中一个。第一行为表头，从第二行开始填题目。<br>
+          <a href="../vendor/题库导入模板.xlsx" download>下载题库导入模板</a>
+        </p>
+        <div class="import-area" onclick="document.getElementById('file-input').click()">
+          <div style="font-size:32px;">📂</div>
+          <div style="font-weight:600;margin-top:8px;">点击选择 Excel 文件</div>
+          <p>支持 .xlsx 格式</p>
+        </div>
+        <input type="file" id="file-input" accept=".xlsx" onchange="importQuestions(event)">
+        <div id="import-status" role="status" style="font-size:14px;color:#8e8e93;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">题库状态</div>
+        <div class="stats-row">
+          <div class="stat-box stat-blue">
+            <div class="stat-num" id="stat-questions">—</div>
+            <div class="stat-label">题目总数</div>
+          </div>
+        </div>
+        <button class="btn btn-gray" style="margin-top:16px;" onclick="loadQuestionCount()">刷新</button>
+        <button class="btn btn-red" style="margin-top:16px;" onclick="clearQuestions()">清空题库</button>
+      </div>
+    </div>
+
+  </div><!-- /page-body -->
+</div><!-- /main-screen -->
+
+<div id="toast"></div>
+
+<!-- ══════════ JS ══════════ -->
+
+<script src="../config.js"></script>
+<script src="../vendor/cloudbase.full.js"></script>
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../client.js"></script>
+<script src="index.js"></script>
+</body>
+</html>

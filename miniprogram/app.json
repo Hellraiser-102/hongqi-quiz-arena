@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/register/index",
+    "pages/waiting/index",
+    "pages/quiz/index",
+    "pages/result/index"
+  ],
+  "window": {
+    "backgroundColor": "#02030a",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#02030a",
+    "navigationBarTitleText": "鸿琪竞技场",
+    "navigationBarTextStyle": "white"
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,29 @@
+<!-- pages/index/index.wxml -->
+<view class="container">
+
+<!-- 星星层 -->
+<view class="stars-layer">
+  <view
+    wx:for="{{stars}}" wx:key="index"
+    class="star {{item.glow ? 'star-glow' : 'star-dim'}}"
+    style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.sz}}px;height:{{item.sz}}px;animation-duration:{{item.dur}}s;animation-delay:{{item.del}}s;"
+  ></view>
+</view>
+
+<view class="glow-top"></view>
+<view class="glow-bottom"></view>
+
+<view class="content">
+  <view class="logo-wrap">
+    <view class="logo"><text>竞</text></view>
+  </view>
+  <view class="title">鸿琪竞技场</view>
+  <view class="divider"></view>
+  <view class="tagline">KNOWLEDGE COMPETITION</view>
+</view>
+
+<view class="btn-area">
+  <button class="btn-primary" bindtap="goRegister">点击登记参赛</button>
+</view>
+
+</view>

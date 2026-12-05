@@ -1,0 +1,71 @@
+<!-- pages/quiz/index.wxml -->
+<view class="container">
+
+<!-- 星星层 -->
+<view class="stars-layer">
+  <view
+    wx:for="{{stars}}" wx:key="index"
+    class="star {{item.glow ? 'star-glow' : 'star-dim'}}"
+    style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.sz}}px;height:{{item.sz}}px;animation-duration:{{item.dur}}s;animation-delay:{{item.del}}s;"
+  ></view>
+</view>
+
+<!-- 加载中 -->
+<view wx:if="{{loading}}" class="loading-box">
+  <text class="loading-text">题目加载中...</text>
+</view>
+
+<view wx:elif="{{error}}" class="loading-box">
+  <text class="loading-text">{{error}}</text>
+  <button class="btn-next" bindtap="initQuiz">重试</button>
+</view>
+
+<view wx:elif="{{submitPending}}" class="loading-box">
+  <button class="btn-next" bindtap="submitPaper" disabled="{{finishing}}">
+    {{finishing ? '交卷中…' : '重试交卷'}}
+  </button>
+</view>
+
+<block wx:else>
+  <!-- 顶部信息栏 -->
+  <view class="header">
+    <text class="progress">第 {{currentIndex + 1}} 题 / 共 {{questions.length}} 题</text>
+    <view class="timer-box {{timeLeft <= 30 ? 'urgent' : ''}}">
+      <text class="timer">{{timeLeft}} 秒</text>
+    </view>
+  </view>
+
+  <!-- 进度条 -->
+  <view class="progress-bar-bg">
+    <view class="progress-bar-fill" style="width:{{(currentIndex / questions.length) * 100}}%"></view>
+  </view>
+
+  <!-- 题目 -->
+  <view class="question-box">
+    <text class="question-text">{{questions[currentIndex].question}}</text>
+  </view>
+
+  <!-- 选项：字段名直接用 item（A/B/C/D）-->
+  <view class="options">
+    <view
+      wx:for="{{['A','B','C','D']}}" wx:key="*this"
+      class="option {{selectedAnswer === item ? 'selected' : ''}}"
+      bindtap="onSelectAnswer"
+      data-answer="{{item}}"
+    >
+      <text class="option-label">{{item}}</text>
+      <text class="option-text">{{questions[currentIndex][item]}}</text>
+    </view>
+  </view>
+
+  <!-- 下一题/交卷 -->
+  <view class="btn-wrap">
+    <button
+      class="btn-next"
+      bindtap="onNext"
+      disabled="{{!selectedAnswer || savingAnswer}}"
+    >{{currentIndex === questions.length - 1 ? '交卷' : '下一题'}}</button>
+  </view>
+</block>
+
+</view>
