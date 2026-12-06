@@ -1,4 +1,5 @@
 const quizApi = require('../../quiz-api')
+const { contestKey, navigate } = require('../../contest')
 
 Page({
   data: {
@@ -7,7 +8,8 @@ Page({
     stars: []
   },
 
-  onLoad() {
+  onLoad(options) {
+    this.contest = contestKey(options)
     this.generateStars()
   },
 
@@ -57,12 +59,17 @@ Page({
     this.setData({ submitting: true })
     wx.showLoading({ title: '登记中...' })
     try {
-      await quizApi('register', { nickname: nickname.trim() })
-      wx.redirectTo({ url: '/pages/waiting/index' })
+      if (!this.contest.matchId) {
+        const { match } = await quizApi('getMyStatus')
+        if (!match) throw new Error('请等待主持人创建赛事')
+        this.contest = contestKey(match)
+      }
+      await quizApi('register', { ...this.contest, nickname: nickname.trim() })
+      await navigate('waiting', this.contest, 'redirectTo')
     } catch (error) {
       wx.showToast({ title: error.message, icon: 'none' })
-      this.setData({ submitting: false })
     } finally {
+      this.setData({ submitting: false })
       wx.hideLoading()
     }
   }

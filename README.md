@@ -17,24 +17,15 @@
 
 [下载题库导入模板](templates/题库导入模板.xlsx)。在首个工作表的第一行保留 `题目`、`选项A`、`选项B`、`选项C`、`选项D`、`正确答案` 六列。从第二行开始每行填写一道单选题，正确答案填 `A`、`B`、`C` 或 `D`。第二行提供了一道专为模板编写的示例题，正式导入前可删除或替换。导入入口位于管理后台的题库页。
 
-## 部署到自己的微信云开发环境
+## 使用和部署
 
-### 小程序和云函数
+在[全新微信云开发环境部署指南](docs/cloudbase.md)中配置 AppID、函数、集合权限、索引、角色口令与 Web 安全来源。报名使用昵称，大屏以昵称首字代替照片。
 
-1. 用微信开发者工具导入仓库根目录，选择自己的小程序 AppID，并使用为该小程序启用的微信云开发环境。在 `miniprogram/cloud-env.js` 中填写该环境的 ID。
-2. 在文档型数据库创建 `answers`、`matches`、`papers`、`questions`、`scores`、`users` 六个空集合，均设为「仅管理端可读写」。数据库访问由云函数处理。
-3. 在开发者工具将 `cloudfunctions/admin` 与 `cloudfunctions/quiz` 分别部署到这套环境，选用当前环境支持的 Node.js 运行时并安装云端依赖。入口均为 `index.main`。给管理函数留出执行导入和批处理的时间。可从 `admin` 60 秒、`quiz` 10 秒开始设置。
-4. 在 `admin` 的云函数配置中设置 `ADMIN_PASSWORD` 与 `SCREEN_PASSWORD`。两者至少 16 个字符且应分别随机生成，例如分别执行 `openssl rand -base64 24`。这些值只填入云函数环境变量。管理员只能使用管理员口令，大屏另用大屏口令。
+- 导入成功后会替换默认题库，已建赛事仍使用建立时的题库。单个工作簿最多 5 MB、500 题，每道题的题干及各选项分别最多 2,000 字符。解析后的题目数据最多 512 KiB。准备一份完整工作簿后再导入。
+- 后台可停用当前默认题库。旧批次会留在服务端供既有赛事使用。
+- 按后台阶段结束答题、完成收卷、揭榜和抽奖。需要下一场时使用创建比赛。重跑本场继续使用原赛事题库。
 
-小程序通过 `wx.cloud.callFunction` 调用 `quiz`。Web 使用 CloudBase SDK 的匿名登录建立连接，再由 `admin` 验证管理员或大屏的口令。环境应开启 Web 匿名登录，为 Web 页面加入合法域名，并允许已认证身份调用 `admin` 和 `quiz`。集合的数据权限保持为仅管理端可读写。报名使用昵称，大屏以昵称首字代替照片。
-
-题库导入完成后才会切换当前版本，已建赛事继续使用建立时的题目。后台清空操作取消当前默认题库供新赛事使用，旧版本题目仍保留在服务端以支持既有赛事。
-
-[云函数部署](https://docs.cloudbase.net/cloud-function/quick-start) · [微信小程序调用云函数](https://docs.cloudbase.net/recipes/add-cloud-function-wechat-miniprogram) · [云函数访问控制](https://docs.cloudbase.net/cloud-function/security-rules)
-
-### 网页后台和大屏
-
-在仓库根目录执行以下命令。
+开发者可以在仓库根目录预览网页。
 
 ```sh
 sh web/prepare-assets.sh
@@ -42,9 +33,19 @@ cp web/config.example.js web/config.js
 python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 ```
 
-在 `web/config.js` 填入自己的 `cloudEnv` 和 `cloudRegion`。该文件会由浏览器加载，口令和服务端凭证请只存放在云端。`signupQrUrl` 可填自己活动的二维码路径，留空时大屏隐藏二维码区域。
+在 `web/config.js` 填入自己环境的 `cloudEnv` 和 `cloudRegion`。网页会直接读取该文件，口令和密钥只填在云函数环境变量中。后台路径为 `/admin/`，大屏路径为 `/screen/`。
 
-本地页面路径为 `/admin/` 和 `/screen/`。脚本会校验下载的 CloudBase Web SDK 2.32.0 与 SheetJS CE 0.20.3，并把模板复制到网站可下载的位置。正式部署只需把准备完毕的 `web/` 目录部署到自己的 HTTPS 静态托管。在自己的测试环境可用模板中的示例题走一遍创建赛事、报名、答题和结果展示，再导入正式题目。
+## 自动化检查
+
+使用 Node.js 22 或 24。从新检出的仓库运行以下命令。
+
+```sh
+npm --prefix cloudfunctions/admin ci --omit=dev --ignore-scripts
+npm --prefix cloudfunctions/quiz ci --omit=dev --ignore-scripts
+npm test
+```
+
+GitHub Actions 还会运行依赖审计并重新准备网页资源。真实环境需要单独执行[云端验收清单](docs/cloudbase.md#真实云端验收清单)。
 
 ## 许可证
 

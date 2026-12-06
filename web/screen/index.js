@@ -22,6 +22,12 @@ let match = null;
 let clockOffset = 0;
 let currentScene = 'waiting';
 let renderedItems = '';
+let pollingSession = null;
+let pollFailures = 0;
+let lastDetailsAt = 0;
+let cachedParticipants = [];
+let cachedRanking = [];
+let rankingLoaded = false;
 
 function node(tag, name, text) {
   const result = document.createElement(tag);
@@ -32,6 +38,11 @@ function node(tag, name, text) {
 
 function nameOf(person) {
   return person.nickname || '参赛者';
+}
+
+function appendName(container, className, person) {
+  container.append(node('div', className, nameOf(person)));
+  if (person.participantNo) container.append(node('span', 'participant-no', person.participantNo));
 }
 
 function face(person, size, state = '', style = '') {
@@ -54,6 +65,8 @@ element('screen-form').addEventListener('submit', async event => {
     await client.login(password);
     session += 1;
     signedIn = true;
+    pollFailures = 0;
+    lastDetailsAt = 0;
     element('screen-gate').hidden = true;
     element('screen-exit').hidden = false;
     poll(session);
@@ -68,9 +81,9 @@ element('screen-form').addEventListener('submit', async event => {
 
 element('screen-exit').addEventListener('click', () => signOut());
 
-function signOut(message = '') {
-  client.logout();
-  session += 1;
+function signOut(message = '', revoke = true) {
+  const logout = client.logout(revoke);
+  const logoutSession = ++session;
   signedIn = false;
   clearTimeout(pollTimer);
   clearInterval(clockTimer);
@@ -80,38 +93,79 @@ function signOut(message = '') {
   element('screen-status').textContent = '';
   element('screen-password').focus();
   match = null;
+  cachedParticipants = [];
+  cachedRanking = [];
+  rankingLoaded = false;
   renderedItems = '';
   for (const id of ['bubble-stage', 'play-grid', 'sub-grid', 'podium-stage', 'lot-winners']) {
     element(id).replaceChildren();
   }
   element('live-count').textContent = '0';
   showScene('waiting');
+  Promise.resolve(logout).catch(() => {
+    if (session === logoutSession) {
+      element('screen-error').textContent = '已退出当前页面，暂时无法确认服务器会话注销。';
+    }
+  });
 }
 
 async function poll(sessionAtStart) {
+  if (pollingSession === sessionAtStart || document.hidden || session !== sessionAtStart || !signedIn) return;
+  pollingSession = sessionAtStart;
+  const includeDetails = !lastDetailsAt || Date.now() - lastDetailsAt >= 6500;
   try {
-    const data = await client.request('getScreenState');
+    const data = await client.request('getScreenState', { includeDetails });
     if (session !== sessionAtStart) return;
+    pollFailures = 0;
+    if (includeDetails) lastDetailsAt = Date.now();
     render(data);
     element('screen-status').textContent = '';
   } catch (error) {
     if (session !== sessionAtStart) return;
     if (String(error.code) === '401') {
-      signOut('会话已过期，请重新登录');
+      signOut('会话已过期，请重新登录', false);
       return;
     }
-    element('screen-status').textContent = '暂时无法更新赛事状态，正在重试。';
+    pollFailures += 1;
+    element('screen-status').textContent = '大屏停留在上次同步的赛事状态，正在重试。';
+  } finally {
+    if (pollingSession === sessionAtStart) pollingSession = null;
+    if (signedIn && session === sessionAtStart && !document.hidden) {
+      const delay = Math.min(20000, 1700 * 2 ** Math.min(pollFailures, 4));
+      pollTimer = setTimeout(() => poll(sessionAtStart), delay);
+    }
   }
-  if (signedIn && session === sessionAtStart) pollTimer = setTimeout(() => poll(sessionAtStart), 1700);
 }
+
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(pollTimer);
+  if (!document.hidden && signedIn) {
+    lastDetailsAt = 0;
+    poll(session);
+  }
+});
 
 function render(data) {
   const serverTime = arenaTimestamp(data.serverTime);
   if (serverTime) clockOffset = serverTime - Date.now();
+  const roundChanged = match?._id !== data.match?._id || match?.roundId !== data.match?.roundId;
   match = data.match;
   const scene = scenes[match?.phase] || 'waiting';
   const sceneChanged = scene !== currentScene;
   if (sceneChanged) showScene(scene);
+  if (roundChanged) {
+    cachedParticipants = [];
+    cachedRanking = [];
+    rankingLoaded = false;
+  }
+  if (Array.isArray(data.participants)) cachedParticipants = data.participants;
+  if (scene === 'ranking' && Array.isArray(data.ranking)) {
+    cachedRanking = data.ranking;
+    rankingLoaded = true;
+  }
+  if ((roundChanged || sceneChanged) && !Array.isArray(data.participants) && !Array.isArray(data.ranking)) {
+    lastDetailsAt = 0;
+  }
   updateClock();
 
   const total = Number(data.totalUsers) || 0;
@@ -125,10 +179,10 @@ function render(data) {
   element('sub-done').textContent = submitted;
   element('sub-fill').style.width = progress + '%';
 
-  const participants = data.participants || [];
-  const rows = scene === 'ranking' ? (data.ranking || []) : scene === 'lottery' ? (match.lotteryResult || []) : participants;
-  const fingerprint = JSON.stringify([scene, match?._id, rows.map(({ nickname, submitted, score, usedTime }) => (
-    [nickname, submitted, score, usedTime]
+  const participants = cachedParticipants;
+  const rows = scene === 'ranking' ? cachedRanking : scene === 'lottery' ? (match.lotteryResult || []) : participants;
+  const fingerprint = JSON.stringify([scene, match?._id, match?.roundId, rankingLoaded, rows.map(({ nickname, participantNo, submitted, score, usedTime, rank }) => (
+    [nickname, participantNo, submitted, score, usedTime, rank]
   ))]);
   if (!sceneChanged && fingerprint === renderedItems) return;
   renderedItems = fingerprint;
@@ -165,6 +219,11 @@ function updateClock() {
     const timer = element('play-timer');
     timer.textContent = arenaClock(remaining);
     timer.classList.toggle('urgent', remaining <= 30_000);
+  } else if (currentScene === 'submitted') {
+    const remaining = arenaTimestamp(match.revealAt) - now;
+    element('sub-stage-hint').textContent = remaining > 0
+      ? '正在确认交卷 · ' + arenaClock(remaining)
+      : '等待主持人揭晓排名…';
   }
 }
 
@@ -174,7 +233,8 @@ function renderWaiting(participants) {
     bubble.style.setProperty('--bf', (3 + index % 5 * 0.4) + 's');
     bubble.style.setProperty('--bd', (index % 4) * 0.25 + 's');
     const tint = tints[index % tints.length];
-    bubble.append(face(person, 'f-bubble', '', '0 0 20px ' + tint), node('div', 'b-name', nameOf(person)));
+    bubble.append(face(person, 'f-bubble', '', '0 0 20px ' + tint));
+    appendName(bubble, 'b-name', person);
     return bubble;
   });
   element('bubble-stage').replaceChildren(...children);
@@ -185,10 +245,8 @@ function renderParticipants(participants, scene) {
   const nodes = participants.map(person => {
     const card = node('div', awaitingRanking ? 'sub-item' : 'play-item');
     const state = person.submitted ? 'done' : awaitingRanking ? 'pending' : '';
-    card.append(
-      face(person, awaitingRanking ? 'f-sub' : 'f-play', state),
-      node('div', awaitingRanking ? 'sub-name' : 'play-name', nameOf(person)),
-    );
+    card.append(face(person, awaitingRanking ? 'f-sub' : 'f-play', state));
+    appendName(card, awaitingRanking ? 'sub-name' : 'play-name', person);
     if (awaitingRanking) {
       card.append(node('div', person.submitted ? 'sub-tag' : 'sub-tag pending', person.submitted ? '✓ 已交卷' : '未交卷'));
     }
@@ -207,15 +265,18 @@ function renderRanking(scores) {
     column.append(
       node('div', index === 0 ? 'p-crown' : 'p-crown-ph', '👑'),
       avatar,
-      node('div', 'p-badge pb-' + rank, rank),
-      node('div', 'p-name', nameOf(score)),
+      node('div', 'p-badge pb-' + rank, score.rank || rank),
+    );
+    appendName(column, 'p-name', score);
+    column.append(
       node('div', 'p-score ps-' + rank, score.score ?? '—'),
       node('div', 'p-time', timeLabel),
       node('div', 'p-base pb' + rank),
     );
     return column;
   });
-  element('podium-stage').replaceChildren(...(cards.length ? cards : [node('p', 'sub-hint', '暂无已提交成绩')]));
+  const emptyLabel = rankingLoaded ? '暂无已提交成绩' : '正在同步最终排名…';
+  element('podium-stage').replaceChildren(...(cards.length ? cards : [node('p', 'sub-hint', emptyLabel)]));
 }
 
 function renderLottery(winners) {
@@ -228,8 +289,8 @@ function renderLottery(winners) {
     card.append(
       node('div', 'winner-emoji', emojis[index % emojis.length]),
       face(winner, 'f-winner'),
-      node('div', 'winner-name', nameOf(winner)),
     );
+    appendName(card, 'winner-name', winner);
     return card;
   });
   box.replaceChildren(...(cards.length ? cards : [node('p', 'sub-hint', '暂无中奖结果')]));

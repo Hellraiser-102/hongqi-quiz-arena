@@ -10,13 +10,20 @@
   ></view>
 </view>
 
-<view class="card">
+<view class="card" wx:if="{{loading}}">
+  <text class="title">正在读取成绩…</text>
+</view>
+<view class="card" wx:elif="{{error}}">
+  <text class="title">{{error}}</text>
+  <button bindtap="loadReceipt">重试</button>
+</view>
+<view class="card" wx:elif="{{receipt}}">
   <text class="title">答题完成</text>
 
   <view class="score-box">
-    <text class="score-num">{{score}}</text>
+    <text class="score-num">{{receipt.score}}</text>
     <text class="score-divider">/</text>
-    <text class="score-total">{{total}}</text>
+    <text class="score-total">{{receipt.total}}</text>
   </view>
 
   <text class="score-label">答对题数</text>

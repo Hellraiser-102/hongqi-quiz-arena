@@ -23,7 +23,7 @@
 </view>
 
 <view class="btn-area">
-  <button class="btn-primary" bindtap="goRegister">点击登记参赛</button>
+  <button class="btn-primary" bindtap="enterContest" disabled="{{entering}}">{{entering ? '连接赛事…' : '进入赛事'}}</button>
 </view>
 
 </view>

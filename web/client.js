@@ -5,16 +5,19 @@ window.createArenaClient = function createArenaClient(loginAction) {
   let auth;
   let token = '';
 
-  async function call(type, details = {}) {
+  async function call(type, details = {}, roleToken = token) {
     const response = await cloud.callFunction({
       name: 'admin',
-      data: { ...details, type, ...(token ? { token } : {}) },
+      data: { ...details, type, ...(roleToken ? { token: roleToken } : {}) },
       parse: true,
     });
     const result = response.result;
     if (!result || result.code !== 0) {
-      const error = new Error(result?.msg || response.message || '请求失败');
+      const retry = Number(result?.retryAfter);
+      const message = result?.msg || response.message || '请求失败';
+      const error = new Error(Number.isFinite(retry) && retry > 0 ? message + '，约 ' + Math.ceil(retry) + ' 秒后可重试' : message);
       error.code = result?.code || response.code;
+      error.reason = result?.reason;
       throw error;
     }
     return result;
@@ -39,10 +42,19 @@ window.createArenaClient = function createArenaClient(loginAction) {
       if (!token) throw new Error('请先登录');
       return call(type, details);
     },
-    logout() {
+    async logout(revoke = true) {
+      const previous = token;
       token = '';
+      if (revoke && previous) {
+        await call(loginAction === 'screenLogin' ? 'screenLogout' : 'logout', {}, previous);
+      }
     },
   };
+};
+
+window.arenaParticipantLabel = function arenaParticipantLabel(person) {
+  const name = person.nickname || '参赛者';
+  return person.participantNo ? name + ' · ' + person.participantNo : name;
 };
 
 window.arenaTimestamp = function arenaTimestamp(value) {

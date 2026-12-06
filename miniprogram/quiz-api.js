@@ -4,9 +4,16 @@ module.exports = async (type, data = {}) => {
   try {
     response = await wx.cloud.callFunction({ name: 'quiz', data: { ...data, type } })
   } catch {
-    throw new Error('云端暂不可用，请稍后重试')
+    const error = new Error('暂时无法连接赛事，请稍后重试')
+    error.retryable = true
+    throw error
   }
   const result = response.result || {}
-  if (result.code !== 0) throw new Error(result.msg || '操作失败')
+  if (result.code !== 0) {
+    const error = new Error(result.msg || '操作失败')
+    error.code = result.code
+    error.reason = result.reason
+    throw error
+  }
   return result
 }

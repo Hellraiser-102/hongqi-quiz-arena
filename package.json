@@ -1,0 +1,11 @@
+{
+  "name": "hongqi-quiz-arena",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "check:assets": "node scripts/check-assets.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
