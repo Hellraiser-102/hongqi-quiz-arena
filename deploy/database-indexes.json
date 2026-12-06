@@ -1,0 +1,23 @@
+{
+  "matches": [
+    { "name": "created_at_desc", "keys": { "createdAt": -1 } }
+  ],
+  "questions": [
+    { "name": "bank_import_kind", "keys": { "bankId": 1, "importId": 1, "kind": 1 } }
+  ],
+  "users": [
+    { "name": "match_round_cursor", "keys": { "matchId": 1, "roundId": 1, "_id": 1 } }
+  ],
+  "papers": [
+    { "name": "match_round_cursor", "keys": { "matchId": 1, "roundId": 1, "_id": 1 } }
+  ],
+  "scores": [
+    { "name": "match_round_cursor", "keys": { "matchId": 1, "roundId": 1, "_id": 1 } }
+  ],
+  "answers": [
+    { "name": "match_round_user", "keys": { "matchId": 1, "roundId": 1, "_openid": 1 } }
+  ],
+  "admin_auth": [
+    { "name": "kind_expiry", "keys": { "kind": 1, "expiresAt": 1 } }
+  ]
+}
