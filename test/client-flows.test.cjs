@@ -175,6 +175,39 @@ test('admin dashboard keeps the newest response, restores winners and permits a 
   assert.equal(get('btn-lottery').disabled, true);
 });
 
+test('admin reset confirms that history remains and reloads the fresh round', async () => {
+  const requests = [];
+  const confirmations = [];
+  let allowReset = false;
+  const { get, context } = webContext({
+    async request(action, details) {
+      requests.push({ action, details });
+      if (action === 'resetMatch') return { code: 0 };
+      return { match: { ...contest, roundId: 'fresh-round', phase: 'waiting' } };
+    }
+  });
+  context.confirm = message => {
+    confirmations.push(message);
+    return allowReset;
+  };
+  context.finished = {
+    ...contest, phase: 'lottery', lotteryResult: [{ nickname: 'Demo', participantNo: 'S1' }]
+  };
+  vm.runInContext(source('web/admin/index.js'), context);
+  vm.runInContext('signedIn = dashboardReady = true; renderDashboard({ match: finished });', context);
+  await context.resetMatch();
+  assert.deepEqual(requests, []);
+  assert.match(confirmations[0], /沿用报名名单和本场的题库版本.*旧轮次记录会保留/);
+
+  allowReset = true;
+  await context.resetMatch();
+  assert.equal(requests[0].action, 'resetMatch');
+  assert.deepEqual({ ...requests[0].details }, identity);
+  assert.equal(requests[1].action, 'getDashboard');
+  assert.equal(get('match-badge').textContent, '等待开始');
+  assert.equal(get('lottery-result').children.length, 0);
+});
+
 test('question imports check file, row and UTF-8 sizes before replacing the active bank', async () => {
   const requests = [];
   const { get, context } = webContext({

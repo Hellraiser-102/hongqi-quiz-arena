@@ -308,7 +308,7 @@ function revealRanking() {
   return performMatch('revealRanking', '确定向大屏揭晓排名？', '排名已揭晓');
 }
 function resetMatch() {
-  return performMatch('resetMatch', '确定清除本场的答题、成绩和抽奖记录？', '已重置本场赛事');
+  return performMatch('resetMatch', '确定重跑本场？将沿用报名名单和本场的题库版本，旧轮次记录会保留。', '已开启本场的新一轮');
 }
 
 async function runLottery() {
