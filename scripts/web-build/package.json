@@ -1,0 +1,8 @@
+{
+  "name": "hongqi-arena-web-build",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "dependencies": { "@cloudbase/js-sdk": "2.32.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
