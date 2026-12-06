@@ -17,12 +17,14 @@ function harness(t) {
   let now = 1_800_000_000_000
   let openid
   let failure
+  const listReads = []
   const realTime = Date.now
   Date.now = () => now
   t.after(() => { Date.now = realTime })
 
   function verifyWrite(name) {
-    if (failure === name) {
+    if (failure?.name !== name) return
+    if (failure.remaining-- === 0) {
       failure = undefined
       throw new Error('fixture write failed')
     }
@@ -52,6 +54,7 @@ function harness(t) {
             orderBy(field, order) { sortBy = field; direction = order === 'asc' ? 1 : -1; return this },
             limit(value) { maximum = value; return this },
             async get() {
+              listReads.push(name)
               const data = eligible(filter)
               if (sortBy) data.sort((a, b) => direction * (a[sortBy] > b[sortBy] ? 1 : Number(a[sortBy] < b[sortBy]) * -1))
               return { data: data.slice(0, maximum).map(project) }
@@ -141,7 +144,8 @@ function harness(t) {
     },
     advance: milliseconds => { now += milliseconds },
     at: moment => { now = moment },
-    failNext: collection => { failure = collection }
+    listReads,
+    failNext: (name, remaining = 0) => { failure = { name, remaining } }
   }
 }
 
@@ -316,4 +320,50 @@ test('legacy in-progress rounds keep per-player answers and distinct public alia
   assert.equal(ranking.length, 2)
   assert.notEqual(ranking[0].participantNo, ranking[1].participantNo)
   assert.equal((await game.quiz(people[1], 'getMyStatus', match)).receipt.score, 1)
+})
+
+
+test('bank replacement preserves the last complete generation and keeps an earlier match pinned', async t => {
+  const game = harness(t)
+  await game.admin('importQuestions', { questions: questions(2) })
+  const first = ids(await game.admin('createMatch', { duration: 10 }))
+  await game.quiz('participant', 'register', { ...first, nickname: '测试' })
+  await game.admin('startMatch', first)
+  game.at((await game.admin('getDashboard')).match.revealAt)
+  await game.admin('revealRanking', first)
+
+  game.failNext('questions', 1)
+  assert.equal((await game.admin('importQuestions', { questions: questions(26) })).code, 503)
+  assert.equal((await game.admin('getQuestionCount')).count, 2)
+  assert.equal((await game.db.collection('questions').where({ kind: 'question' }).count()).total, 2)
+
+  assert.equal((await game.admin('importQuestions', { questions: questions(3) })).code, 0)
+  assert.equal((await game.admin('getQuestionCount')).count, 3)
+  const reset = ids(await game.admin('resetMatch', first))
+  await game.admin('startMatch', reset)
+  game.advance(5000)
+  assert.equal((await game.quiz('participant', 'drawQuestions', reset)).paper.questions.length, 2)
+  game.at((await game.admin('getDashboard')).match.revealAt)
+  await game.admin('revealRanking', reset)
+  const fresh = ids(await game.admin('createMatch', reset))
+  await game.quiz('participant', 'register', { ...fresh, nickname: '测试' })
+  await game.admin('startMatch', fresh)
+  game.advance(5000)
+  assert.equal((await game.quiz('participant', 'drawQuestions', fresh)).paper.questions.length, 3)
+})
+
+test('the lightweight dashboard requests counts without scanning participant or score lists', async t => {
+  const game = harness(t)
+  await game.admin('importQuestions', { questions: questions(1) })
+  const match = ids(await game.admin('createMatch', { duration: 10 }))
+  await game.quiz('participant', 'register', { ...match, nickname: '测试' })
+  game.listReads.length = 0
+  const summary = await game.admin('getDashboard', { includeDetails: false })
+  assert.equal(summary.totalUsers, 1)
+  assert.equal(summary.submittedCount, 0)
+  assert(!Object.hasOwn(summary, 'participants'))
+  assert(!Object.hasOwn(summary, 'ranking'))
+  assert(!game.listReads.some(name => ['users', 'scores'].includes(name)))
+  assert.equal((await game.admin('getDashboard')).participants.length, 1)
+  assert(game.listReads.includes('users'))
 })
