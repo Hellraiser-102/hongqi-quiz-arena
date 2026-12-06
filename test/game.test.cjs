@@ -281,3 +281,39 @@ test('closing preserves a grace window, settles offline answers, and keeps podiu
   assert.deepEqual(draw, duplicate)
   assert.deepEqual(draw.winners.map(row => row.participantNo).sort(), ranking.slice(3).map(row => row.participantNo).sort())
 })
+
+test('legacy in-progress rounds keep per-player answers and distinct public aliases', async t => {
+  const game = harness(t)
+  const match = { matchId: 'legacy-event', roundId: 'legacy-event' }
+  const startTime = Date.now() - 2000
+  await game.db.collection('matches').doc(match.matchId).set({ data: {
+    bankId: 'default', duration: 10, phase: 'ongoing',
+    startTime, deadline: startTime + 10_000, createdAt: new Date(startTime)
+  } })
+  const people = ['legacy-player-one', 'legacy-player-two']
+  const [question] = questions(1)
+  for (const [index, _openid] of people.entries()) {
+    await game.db.collection('users').doc('legacy-prefix-' + index).set({
+      data: { _openid, matchId: match.matchId, nickname: '同名' }
+    })
+    await game.db.collection('papers').doc('legacy-paper-' + index).set({
+      data: {
+        _openid, matchId: match.matchId, questionIds: ['legacy-question'],
+        questions: [{ ...question, _id: 'legacy-question' }]
+      }
+    })
+    await game.db.collection('answers').doc('legacy-answer-' + index).set({
+      data: { _openid, matchId: match.matchId, questionId: 'legacy-question', correct: true, answer: 'B' }
+    })
+  }
+  assert.equal((await game.quiz(people[0], 'getMyStatus')).match.roundId, match.roundId)
+  assert.equal((await game.quiz(people[0], 'drawQuestions', match)).paper.answered[0], 'legacy-question')
+  assert.equal((await game.quiz(people[0], 'submitPaper', match)).score, 1)
+  const { revealAt } = (await game.admin('getDashboard')).match
+  game.at(revealAt)
+  assert.equal((await game.admin('revealRanking', match)).code, 0)
+  const { ranking } = await game.screen()
+  assert.equal(ranking.length, 2)
+  assert.notEqual(ranking[0].participantNo, ranking[1].participantNo)
+  assert.equal((await game.quiz(people[1], 'getMyStatus', match)).receipt.score, 1)
+})
