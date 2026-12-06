@@ -1,19 +1,39 @@
-// pages/result/index.js
+const quizApi = require('../../quiz-api')
+const { contestKey } = require('../../contest')
+
 Page({
   data: {
-    score: 0,
-    total: 10,
-    usedTime: '',
+    receipt: null,
+    loading: true,
+    error: '',
     stars: []
   },
 
   onLoad(options) {
+    this.contest = contestKey(options)
     this.generateStars()
-    const score = parseInt(options.score) || 0
-    const total = parseInt(options.total) || 10
-    const usedTimeMs = parseInt(options.usedTime) || 0
-    const usedTimeSec = usedTimeMs > 0 ? (usedTimeMs / 1000).toFixed(2) : null
-    this.setData({ score, total, usedTime: usedTimeSec })
+    this.loadReceipt()
+  },
+
+  async loadReceipt() {
+    if (this.requesting) return
+    this.requesting = true
+    this.setData({ loading: true, error: '' })
+    try {
+      if (!this.contest.matchId) throw new Error('缺少赛事标识，请从首页进入')
+      const { receipt } = await quizApi('getMyStatus', this.contest)
+      if (!receipt) throw new Error('暂未找到已保存的成绩，请重试')
+      const { usedTime } = receipt
+      this.setData({
+        receipt,
+        usedTime: Number.isFinite(usedTime) ? (usedTime / 1000).toFixed(2) : ''
+      })
+    } catch (error) {
+      this.setData({ error: error.message })
+    } finally {
+      this.requesting = false
+      this.setData({ loading: false })
+    }
   },
 
   generateStars() {

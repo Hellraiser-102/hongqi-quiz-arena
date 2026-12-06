@@ -1,7 +1,10 @@
-// pages/index/index.js
+const quizApi = require('../../quiz-api')
+const { navigate } = require('../../contest')
+
 Page({
   data: {
-    stars: []
+    stars: [],
+    entering: false
   },
 
   onLoad() {
@@ -20,7 +23,23 @@ Page({
     this.setData({ stars })
   },
 
-  goRegister() {
-    wx.navigateTo({ url: '/pages/register/index' })
+  async enterContest() {
+    if (this.data.entering) return
+    this.setData({ entering: true })
+    try {
+      const { match, registered, receipt, paperExists } = await quizApi('getMyStatus')
+      if (!match) throw new Error('请等待主持人创建赛事')
+      if (receipt) return await navigate('result', match)
+      if (registered) {
+        const canContinue = match.phase === 'ongoing' || (match.phase === 'submitted' && paperExists)
+        return await navigate(canContinue ? 'quiz' : 'waiting', match)
+      }
+      if (['waiting', 'countdown'].includes(match.phase)) return await navigate('register', match)
+      throw new Error('本场赛事已停止登记')
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: 'none' })
+    } finally {
+      this.setData({ entering: false })
+    }
   }
 })

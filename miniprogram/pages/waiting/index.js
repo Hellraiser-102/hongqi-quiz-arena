@@ -1,4 +1,5 @@
 const quizApi = require('../../quiz-api')
+const { contestKey, navigate } = require('../../contest')
 
 Page({
   data: {
@@ -11,20 +12,31 @@ Page({
 
   pollTimer: null,
   countdownTimer: null,
-  active: false,
-  polling: false,
+  visible: false,
+  epoch: 0,
+  navigating: false,
   clockOffset: 0,
 
-  onLoad() {
+  onLoad(options) {
+    this.contest = contestKey(options)
     this.generateStars()
-    this.active = true
-    this.startPolling()
+  },
+
+  onShow() {
+    this.visible = true
+    this.navigating = false
+    this.pollOnce(++this.epoch)
+  },
+
+  onHide() {
+    this.visible = false
+    this.epoch += 1
+    clearTimeout(this.pollTimer)
+    this.stopCountdown()
   },
 
   onUnload() {
-    this.active = false
-    if (this.pollTimer) clearInterval(this.pollTimer)
-    if (this.countdownTimer) clearInterval(this.countdownTimer)
+    this.onHide()
   },
 
   generateStars() {
@@ -39,49 +51,63 @@ Page({
     this.setData({ stars })
   },
 
-  startPolling() {
-    this.pollOnce()
-    this.pollTimer = setInterval(() => this.pollOnce(), 2000)
-  },
-
-  async pollOnce() {
-    if (this.polling || !this.active) return
-    this.polling = true
+  async pollOnce(epoch) {
+    let delay = 1800 + Math.floor(Math.random() * 500)
     try {
-      const { match, registered, userCount, serverTime } = await quizApi('getWaiting')
-      if (!this.active) return
+      const includeUserCount = !this.lastCountAt || Date.now() - this.lastCountAt >= 10000
+      const { match, registered, userCount, serverTime } = await quizApi('getWaiting', {
+        ...this.contest, includeUserCount
+      })
+      if (epoch !== this.epoch) return
+      this.failedPolls = 0
+      if (!match) throw new Error('请等待主持人创建赛事')
+      this.contest = contestKey(match)
       this.clockOffset = serverTime - Date.now()
-      this.setData({ userCount, matchPhase: match.phase, statusMessage: '' })
+      const data = { matchPhase: match.phase, statusMessage: '' }
+      if (Number.isFinite(userCount)) {
+        this.lastCountAt = Date.now()
+        data.userCount = userCount
+      }
+      this.setData(data)
 
       if (match.phase === 'countdown') {
-        this.startCountdown(match.countdownEndTime)
+        this.countdownEndTime = match.countdownEndTime
+        this.startCountdown()
         return
       }
 
       this.stopCountdown()
       if (match.phase === 'ongoing' && registered) {
-        clearInterval(this.pollTimer)
-        this.active = false
-        wx.redirectTo({ url: '/pages/quiz/index' })
+        await navigate('quiz', this.contest, 'redirectTo')
+        this.navigating = true
       } else if (!registered) {
         this.setData({ statusMessage: '请返回登记本场赛事。' })
+      } else if (match.phase === 'submitted') {
+        delay = 6000
+      } else if (['ended', 'lottery'].includes(match.phase)) {
+        this.navigating = true
       }
     } catch (error) {
-      if (this.active) this.setData({ statusMessage: error.message })
+      if (epoch !== this.epoch) return
+      this.failedPolls = (this.failedPolls || 0) + 1
+      if (error.reason === 'stale-round') this.navigating = true
+      this.setData({ statusMessage: error.message })
+      delay = Math.min(15000, delay * 2 ** Math.min(this.failedPolls, 3))
     } finally {
-      this.polling = false
+      if (this.visible && epoch === this.epoch && !this.navigating) {
+        this.pollTimer = setTimeout(() => this.pollOnce(epoch), delay)
+      }
     }
   },
 
-  startCountdown(countdownEndTime) {
-    // 已经在倒计时就不重复启动
+  startCountdown() {
     if (this.countdownTimer) return
     const update = () => {
-      if (!countdownEndTime) {
+      if (!this.countdownEndTime) {
         this.setData({ countdownText: '比赛即将开始' })
         return
       }
-      const left = Math.ceil((countdownEndTime - (Date.now() + this.clockOffset)) / 1000)
+      const left = Math.ceil((this.countdownEndTime - (Date.now() + this.clockOffset)) / 1000)
       if (left > 0) {
         this.setData({ countdownText: `${left}` })
       } else {
@@ -91,6 +117,10 @@ Page({
     }
     this.countdownTimer = setInterval(update, 200)
     update()
+  },
+
+  goHome() {
+    wx.reLaunch({ url: '/pages/index/index' })
   },
 
   stopCountdown() {

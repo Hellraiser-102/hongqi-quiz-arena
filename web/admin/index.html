@@ -244,6 +244,7 @@
   </div>
 
   <div class="page-body">
+    <p id="dashboard-status" role="status"></p>
 
     <!-- 标签页切换 -->
     <div class="tabs">
@@ -276,7 +277,7 @@
           <button class="btn btn-green" id="btn-start" onclick="startMatch()" disabled>开始倒计时</button>
           <button class="btn btn-red"   id="btn-end"   onclick="endMatch()"   disabled>结束答题</button>
           <button class="btn btn-orange" id="btn-reveal" onclick="revealRanking()" disabled>揭晓排名</button>
-          <input type="number" id="lottery-count" value="10" min="1" max="50" title="抽取人数"
+          <input type="number" id="lottery-count" value="10" min="1" max="100" title="抽取人数"
             style="width:64px;height:48px;border:1.5px solid #e5e5ea;border-radius:12px;padding:0 10px;font-size:15px;font-weight:600;text-align:center;outline:none;" disabled>
           <button class="btn btn-orange" id="btn-lottery" onclick="runLottery()" disabled>🎁 幸运奖</button>
           <button class="btn btn-gray"  id="btn-reset" onclick="resetMatch()" disabled>重置比赛</button>
@@ -289,7 +290,7 @@
         <div class="card-title">答题时长设置</div>
         <div class="setting-row">
           <label>答题时限</label>
-          <input type="number" id="duration-input" value="120" min="30" max="600">
+          <input type="number" id="duration-input" value="120" min="10" max="3600">
           <span>秒（默认 120 秒 = 2 分钟）</span>
         </div>
         <p style="font-size:13px;color:#8e8e93;">创建比赛前设置，创建后无法更改。</p>
@@ -361,6 +362,7 @@
         <p style="font-size:14px;color:#8e8e93;margin-bottom:16px;line-height:1.8;">
           Excel 格式：<strong>题目 | 选项A | 选项B | 选项C | 选项D | 正确答案</strong><br>
           正确答案填 A / B / C / D 其中一个。第一行为表头，从第二行开始填题目。<br>
+          每次导入会替换当前活动题库。请在一个工作表中准备最多 500 道题，题目正文上限为 512 KiB。<br>
           <a href="../vendor/题库导入模板.xlsx" download>下载题库导入模板</a>
         </p>
         <div class="import-area" onclick="document.getElementById('file-input').click()">
@@ -377,11 +379,11 @@
         <div class="stats-row">
           <div class="stat-box stat-blue">
             <div class="stat-num" id="stat-questions">—</div>
-            <div class="stat-label">题目总数</div>
+            <div class="stat-label">活动题库题数</div>
           </div>
         </div>
         <button class="btn btn-gray" style="margin-top:16px;" onclick="loadQuestionCount()">刷新</button>
-        <button class="btn btn-red" style="margin-top:16px;" onclick="clearQuestions()">清空题库</button>
+        <button class="btn btn-red" style="margin-top:16px;" onclick="clearQuestions()">撤下活动题库</button>
       </div>
     </div>
 

@@ -63,6 +63,7 @@
   @keyframes bubbleRise{from{opacity:0;transform:translateY(120px) scale(.6);}to{opacity:1;transform:translateY(0) scale(1);}}
   @keyframes bubbleFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
   .b-name{font-size:clamp(11px,1vw,14px);color:rgba(255,255,255,.7);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 0 6px rgba(0,0,0,.6);}
+  .participant-no{font-size:clamp(9px,.8vw,12px);font-family:monospace;color:rgba(255,255,255,.65);line-height:1;}
   .qr-box{position:fixed;right:clamp(28px,3vw,56px);bottom:clamp(56px,7vh,90px);z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;}
   .qr-img{width:clamp(90px,9vw,140px);height:clamp(90px,9vw,140px);border-radius:12px;background:rgba(255,255,255,.95);object-fit:contain;padding:6px;}
   .qr-placeholder{width:clamp(90px,9vw,140px);height:clamp(90px,9vw,140px);border-radius:12px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.3);letter-spacing:1px;}
@@ -245,7 +246,7 @@
 <!-- 待揭榜 -->
 <div id="scene-submitted" class="scene">
   <div class="sub-title-text">⏳ 答题已结束</div>
-  <div class="sub-hint">等待主持人揭晓排名…</div>
+  <div class="sub-hint" id="sub-stage-hint">等待主持人揭晓排名…</div>
   <div class="sub-stats">
     <div class="sub-stat"><div class="sub-stat-num done-num" id="sub-done">0</div><div class="sub-stat-label">已交卷</div></div>
     <div class="sub-stat"><div class="sub-stat-num total-num" id="sub-total">0</div><div class="sub-stat-label">共登记</div></div>

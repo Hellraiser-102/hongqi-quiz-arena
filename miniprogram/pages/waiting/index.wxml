@@ -20,6 +20,7 @@
 <!-- 候场：显示人数 -->
 <view wx:if="{{statusMessage}}" class="main-box">
   <text class="hint">{{statusMessage}}</text>
+  <button bindtap="goHome">返回首页</button>
 </view>
 <view wx:elif="{{matchPhase === 'waiting'}}" class="main-box">
   <text class="count-num">{{userCount}}</text>
@@ -38,7 +39,8 @@
 <!-- 已结束 -->
 <view wx:elif="{{matchPhase === 'ended' || matchPhase === 'submitted' || matchPhase === 'lottery'}}" class="main-box">
   <text class="ended-text">比赛已结束</text>
-  <text class="hint">感谢参与，请等待揭晓排名</text>
+  <text class="hint">返回首页可重新查询赛事和成绩。</text>
+  <button bindtap="goHome">返回首页</button>
 </view>
 
 </view>

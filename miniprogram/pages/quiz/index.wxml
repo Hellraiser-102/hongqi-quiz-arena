@@ -18,11 +18,18 @@
 <view wx:elif="{{error}}" class="loading-box">
   <text class="loading-text">{{error}}</text>
   <button class="btn-next" bindtap="initQuiz">重试</button>
+  <button bindtap="goHome">返回首页</button>
+</view>
+
+<view wx:elif="{{resultReady}}" class="loading-box">
+  <text class="loading-text">{{warning || '成绩已保存。'}}</text>
+  <button class="btn-next" bindtap="showReceipt">查看成绩</button>
 </view>
 
 <view wx:elif="{{submitPending}}" class="loading-box">
+  <text wx:if="{{warning}}" class="loading-text">{{warning}}</text>
   <button class="btn-next" bindtap="submitPaper" disabled="{{finishing}}">
-    {{finishing ? '交卷中…' : '重试交卷'}}
+    {{finishing ? '读取中…' : (awaitingSettlement ? '刷新成绩' : '重试交卷')}}
   </button>
 </view>
 
@@ -60,11 +67,12 @@
 
   <!-- 下一题/交卷 -->
   <view class="btn-wrap">
+    <text wx:if="{{warning}}" class="question-text">{{warning}}</text>
     <button
       class="btn-next"
       bindtap="onNext"
       disabled="{{!selectedAnswer || savingAnswer}}"
-    >{{currentIndex === questions.length - 1 ? '交卷' : '下一题'}}</button>
+    >{{pendingSave ? '重试保存答案' : (currentIndex === questions.length - 1 ? '交卷' : '下一题')}}</button>
   </view>
 </block>
 
