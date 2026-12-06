@@ -37,7 +37,15 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 
 ## 自动化检查
 
-使用 Node.js 22 或 24 执行 `npm test`。GitHub Actions 另外检查云函数锁定依赖、运行依赖审计并重新准备网页资源。真实环境需要单独执行[云端验收清单](docs/cloudbase.md#真实云端验收清单)。
+使用 Node.js 22 或 24。从新检出的仓库运行以下命令。
+
+```sh
+npm --prefix cloudfunctions/admin ci --omit=dev --ignore-scripts
+npm --prefix cloudfunctions/quiz ci --omit=dev --ignore-scripts
+npm test
+```
+
+GitHub Actions 还会运行依赖审计并重新准备网页资源。真实环境需要单独执行[云端验收清单](docs/cloudbase.md#真实云端验收清单)。
 
 ## 许可证
 
