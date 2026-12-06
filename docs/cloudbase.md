@@ -6,6 +6,8 @@
 
 先查看控制台标注的云函数版本。本指南的部署步骤面向传统文档库和云函数 V1。腾讯云正逐步为新环境提供 V2，V2 对运行时、服务端 SDK 及 API Key 有不同要求。若自己的控制台只提供 V2，应先做兼容验证，避免将 V1 的云端验收结果套用到 V2。
 
+截至 2026 年 12 月 6 日，腾讯云控制台新建环境采用 PostgreSQL。若使用 PG 的文档库插件，需要先适配 Web 和服务端 SDK 版本及云函数权限，重新验证微信身份与数据访问。微信云开发的免费试用则要求小程序无云环境，或此前的环境已注销超过一个月。已有环境时，先核对独立测试环境的资格和计费规则。[腾讯云环境模式](https://cloud.tencent.com/document/product/876/121103) · [PG 模式兼容要求](https://docs.cloudbase.net/quick-start/pg-overview) · [微信云开发计费规则](https://developers.weixin.qq.com/miniprogram/dev/wxcloudservice/wxcloud/billing/Billing_Instructions)
+
 1. 将测试环境 ID 写入 `miniprogram/cloud-env.js`。通过开发者工具详情页确认实际 AppID，仓库中的 `touristappid` 是占位值。
 2. 按下一节创建空集合、配置客户端权限和索引。保持环境 ID、数据库和两支云函数一致。
 3. 部署 `cloudfunctions/admin` 和 `cloudfunctions/quiz` 为普通 Node.js 云函数，入口为 `index.main`。优先选控制台支持的 Node.js 24.11 或 22.21。分别使用各自的 `package.json` 和 `package-lock.json` 安装依赖。可以在每个目录执行 `npm ci --omit=dev` 后上传带依赖的包，并检查实际可用的部署选项。测试起始超时建议为管理函数 60 秒、答题函数 10 秒，再按测量结果调整。
@@ -37,6 +39,17 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 ```
 
 在 `web/config.js` 填入测试环境的 `cloudEnv` 和 `cloudRegion`。浏览器读取该文件，里面只放客户端配置。可选的 `signupQrUrl` 留空时会隐藏二维码。通过 `/admin/` 和 `/screen/` 打开两套页面，用不同口令登录。访问本机页面前，先核对 CloudBase 是否接受所用本机来源。需要在测试站点访问时，用 HTTPS 并登记该域名。部署准备完毕的 `web/` 目录，保留静态资源、[第三方声明](../web/third-party-notices.md)和生成的许可文件。
+
+## 本地两场赛事验收
+
+在 Node.js 22 或 24 下，从仓库根目录运行 `npm test`。只运行两场赛事可用 `node --test test/acceptance.test.cjs`。测试以合成题库和选手身份运行，无需 AppID、云凭证或 CloudBase 环境。
+
+| 模拟赛事 | 流程与核对项 |
+| --- | --- |
+| 第一场 | 6 人报名、自然到期。模拟答案和交卷回执丢失后重试、重进恢复、宽限期交卷和离线补算。核对 5 份成绩、榜单前三名及剩余 2 名选手的抽奖结果。 |
+| 第二场 | 更换题库重新建赛，6 人重新报名、主持人提前结束。核对前后场次隔离、5 份成绩、同分排序、导出数据、抽奖结果和重跑后的状态。 |
+
+测试执行小程序页面逻辑、后台与大屏脚本，以及 `admin` 和 `quiz` 的实际处理函数。测试使用内存数据库、模拟身份和网络及可控时钟。真实端渲染、微信与 Web 鉴权、数据库事务和索引、云函数超时及峰值容量仍需在独立环境实测。
 
 ## 真实云端验收清单
 
